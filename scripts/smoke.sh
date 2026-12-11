@@ -37,6 +37,15 @@ test -n "${NODE_OPTIONS-}"
 NODE_USE_ENV_PROXY=1 node -e 'console.error("x")' 2>/tmp/node.stderr >/dev/null
 test "$(cat /tmp/node.stderr)" = x
 
+# Opt-in T3 Connect, installed but inert: the entrypoint works, the helpers are
+# in place, and nothing is enabled at build time.
+sbx-t3-connect --help | grep -q "Usage: sbx-t3-connect"
+test -x /opt/t3-connect/setup.sh
+test -f /opt/t3-connect/dns-shim.py
+test -f /opt/t3-connect/relay.py
+PYTHONPYCACHEPREFIX=/tmp/pyc python3 -m py_compile /opt/t3-connect/dns-shim.py /opt/t3-connect/relay.py
+! grep -q TUNNEL_TRANSPORT_PROTOCOL /etc/sandbox-persistent.sh
+
 test -f "$HOME/.gemini/AGENTS.md"
 test -f "$HOME/.gemini/antigravity-cli/skills/grill-me/SKILL.md"
 test -f "$HOME/.gemini/antigravity-cli/skills/handoff/SKILL.md"

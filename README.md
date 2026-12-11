@@ -26,6 +26,7 @@ the Docker sandbox is the security boundary.
 | Node.js | nvm, **22** (default) and **24** |
 | `pnpm`, `yarn` | global npm packages, linked into `~/.local/bin` |
 | `t3` | T3 Code server, linked into `~/.local/bin` |
+| `sbx-t3-connect` | opt-in T3 Connect helpers in `/opt/t3-connect`, from [`sbx-t3-tools`](https://github.com/avoinea/sbx-t3-tools) |
 | Python | `python`/`python3` = 3.14, `venv`, `dev`, `pip`, `uv` + `uvx` |
 | Plone headers | `libxml2-dev`, `libxslt1-dev`, `libjpeg-dev`, `zlib1g-dev`, `libffi-dev`, `pkg-config` |
 | System | Ubuntu 26.04 base, `build-essential`, `git`, `jq`, `unzip`, `ripgrep`, Docker engine |
@@ -148,6 +149,27 @@ rule to the existing one:
 ```bash
 sbx policy allow network "release-assets.githubusercontent.com:443" --sandbox agy-myproject
 ```
+
+### Remote access from a phone
+
+Both ways to drive this sandbox from T3 Code mobile come from
+[`sbx-t3-tools`](https://github.com/avoinea/sbx-t3-tools), and both start from the
+host unless noted:
+
+- **Inside your tailnet** — `sbx-t3-remote start agy-myproject --pair` forwards
+  the sandbox `t3 serve` over SSH and serves it with Tailscale. The sandbox
+  egress policy is untouched and nothing is published outside the tailnet.
+- **Through T3 Connect** — `sbx-t3-connect enable`, run **inside** the sandbox.
+  It is opt-in on purpose: the image ships the helpers but starts nothing. It
+  raises the sbx approval prompts, starts a DNS shim and a relay in front of the
+  egress proxy, and links the environment. While linked, the sandbox server is
+  reachable through T3's cloud, so run `sbx-t3-connect disable` when you stop.
+  `sbx-t3-connect status` reports the state and exits 0 only when every piece is
+  in place.
+
+T3 Connect needs `clerk.t3.codes:443`, `relay.t3.codes:443`,
+`region1/2.v2.argotunnel.com:7844` and `h2.cftunnel.com:7844`; `enable` asks for
+them so they land in the per-sandbox policy, not in this kit.
 
 ## Network policy
 

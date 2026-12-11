@@ -40,6 +40,19 @@ RUN ln -sf /usr/local/bin/uv /usr/local/bin/uvx && uvx --version
 # warning code (NODE_NO_WARNINGS=1 is the bigger hammer if this regresses).
 ENV NODE_OPTIONS=--disable-warning=UNDICI-EHPA
 
+# Opt-in T3 Connect: the helpers that make T3's managed cloudflared tunnel work
+# through the sandbox proxy. Installing them enables nothing: sbx-t3-connect
+# starts no process, adds no rule and writes no export until it is invoked.
+ARG SBX_T3_TOOLS=v0.2.0
+ARG SBX_T3_TOOLS_SHA256=feb37aec687a0fbb16cca7bdd481edae31c2b0859f31d166090e3fedd68524b6
+RUN set -eu; \
+    curl -fsSL -o /tmp/tools.tgz \
+      "https://github.com/avoinea/sbx-t3-tools/releases/download/${SBX_T3_TOOLS}/sbx-t3-tools-${SBX_T3_TOOLS#v}.tar.gz"; \
+    echo "${SBX_T3_TOOLS_SHA256}  /tmp/tools.tgz" | sha256sum -c -; \
+    tar -xzf /tmp/tools.tgz -C /tmp; \
+    sh "/tmp/sbx-t3-tools-${SBX_T3_TOOLS#v}/sandbox/install.sh"; \
+    rm -rf /tmp/tools.tgz "/tmp/sbx-t3-tools-${SBX_T3_TOOLS#v}"
+
 # Point ~/workspace at the mounted workspace. sbx mounts the host directory at
 # its own absolute path, so tools that default to ~/workspace (T3 Code, VS Code)
 # would otherwise open an empty folder.
