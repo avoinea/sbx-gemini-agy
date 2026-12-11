@@ -47,7 +47,6 @@ capabilities:
           - nodejs.org:443
           - pypi.org:443
           - files.pythonhosted.org:443
-          - eggrepo.eea.europa.eu:443
           - github.com:443
           - codeload.github.com:443
           - api.github.com:443

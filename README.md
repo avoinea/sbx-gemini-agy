@@ -11,12 +11,22 @@ Docker Sandboxes ([`sbx`](https://docs.docker.com/ai/sandboxes/)) workload for
 devin, docker-agent, droid, gemini, kiro, opencode, shell), so it ships as a
 **v3 workload kit**: one OCI artifact that is both the image and the kit.
 
+## Quick start
+
 ```bash
-sbx run avoinea/agy ~/sandbox/eea-website
+cd ~/sandbox/my-project   # the directory the agent may edit; mounted read-write
+sbx run avoinea/agy       # creates agy-my-project and starts agy in it
 ```
 
-The sandbox runs `agy --dangerously-skip-permissions --mode=accept-edits`;
-the Docker sandbox is the security boundary.
+Nothing needs allow-listing first: the kit's `network-policy@1` capability carries
+the Antigravity, Google and dev-registry hosts. For anything else:
+
+```bash
+sbx policy allow network example.com:443 --sandbox agy-my-project
+```
+
+The sandbox runs `agy --dangerously-skip-permissions --mode=accept-edits`; the Docker
+sandbox is the security boundary. Sign in once — see [Authentication](#authentication).
 
 ## What is inside
 
@@ -114,14 +124,14 @@ it needs is in the image.
 2. Start the sandbox and find its name (`agy-<directory>`):
 
    ```bash
-   sbx run avoinea/agy ~/sandbox/eea-website
+   sbx run avoinea/agy ~/sandbox/my-project
    sbx ls
-   ssh agy-eea-website.sbx          # check the host works
+   ssh agy-my-project.sbx           # check the host works
    ```
 
 3. In T3 Code: **Settings → Environments → Add environment → SSH**, host
-   `agy-eea-website.sbx`, project directory = the same absolute path you passed
-   to `sbx run` (`/Users/you/sandbox/eea-website`).
+   `agy-my-project.sbx`, project directory = the same absolute path you passed
+   to `sbx run` (`/Users/you/sandbox/my-project`).
 
 4. **Settings → Providers → Add provider → Antigravity**, on that environment.
    Set **Binary path** to `/home/agent/.local/bin/agy` — leaving it blank makes
@@ -173,28 +183,19 @@ them so they land in the per-sandbox policy, not in this kit.
 
 ## Network policy
 
-Egress is an allowlist declared in [`agy.yaml`](./agy.yaml):
+Egress is an allowlist declared in [`agy.yaml`](./agy.yaml): the Antigravity installer
+and update channel, Google OAuth and profile assets, the Gemini and Code Assist APIs,
+the npm/PyPI/Node registries, GitHub (release assets included, which is where T3 Code
+downloads its server), and `t3.codes`.
 
-- **Antigravity**: `antigravity.google`, `antigravity-unleash.goog`, the
-  auto-updater Cloud Run host, `storage.googleapis.com`;
-- **OAuth / profile**: `accounts.google.com`, `oauth2.googleapis.com`,
-  `www.googleapis.com`, `play.googleapis.com`, `lh3.googleusercontent.com`;
-- **Gemini / Code Assist APIs**: `aicode`, `businessaicode`, `aiplatform`,
-  `cloudaicompanion`, `cloudcode-pa`, `daily-cloudcode-pa`,
-  `generativelanguage`;
-- **Dev registries**: `registry.npmjs.org`, `registry.yarnpkg.com`,
-  `pypi.org`, `files.pythonhosted.org`, `eggrepo.eea.europa.eu`, `nodejs.org`,
-  `github.com`, `codeload.github.com`, `api.github.com`,
-  `raw.githubusercontent.com`, `objects.githubusercontent.com`,
-  `release-assets.githubusercontent.com` (GitHub release assets — this is where
-  T3 Code downloads its server on first connect), and `t3.codes`.
-
-To add a domain, fork the repo and extend the `network-policy@1` capability, or
-override it on the host:
+A private package index is not part of it. Add yours for a sandbox:
 
 ```bash
-sbx policy allow network "example.com:443" --sandbox agy-myproject
+sbx policy allow network "packages.example.com:443" --sandbox agy-my-project
 ```
+
+To change the allowlist for every sandbox, fork the repo and extend the
+`network-policy@1` capability.
 
 ## Agent configuration
 
